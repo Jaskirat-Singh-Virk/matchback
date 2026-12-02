@@ -1,0 +1,38 @@
+# Run everything with:  docker compose up --build
+# Open the app at http://localhost:3000
+services:
+  server:
+    build: ./server
+    env_file: ./server/.env        # MONGO_URI, JWT secrets, etc. (never committed)
+    environment:
+      PORT: 5000
+      CLIENT_URL: http://localhost:3000
+      TRUST_PROXY: 1               # nginx sits in front of the API
+      COOKIE_SECURE: "false"       # plain http on localhost
+      COOKIE_SAMESITE: lax
+    ports:
+      - "5000:5000"
+    restart: unless-stopped
+
+  client:
+    build:
+      context: ./client
+      args:
+        VITE_API_URL: /api         # nginx forwards /api to the server container
+    ports:
+      - "3000:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  # Optional local database instead of Atlas:
+  #   1. set MONGO_URI=mongodb://mongo:27017/matchbackdb in server/.env
+  #   2. run  docker compose --profile localdb up --build
+  mongo:
+    image: mongo:7
+    profiles: ["localdb"]
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:

@@ -16,7 +16,7 @@ const userSchema = new mongoose.Schema(
 
 userSchema.pre('save', async function (next) {
   if (!this.isModified('password')) return next();
-  this.password = await bcrypt.hash(this.password, 10);
+  this.password = await bcrypt.hash(this.password, Number(process.env.BCRYPT_ROUNDS) || 12); // bcrypt adds a random salt automatically
   next();
 });
 
